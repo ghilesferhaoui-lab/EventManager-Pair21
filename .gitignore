@@ -29,3 +29,8 @@ events.db
 *.tfstate
 *.tfstate.*
 *.tfplan
+
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfvars
