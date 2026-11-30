@@ -1,5 +1,12 @@
+terraform {
+  required_providers {
+    kubernetes = {
+      source  = "hashicorp/kubernetes"
+      version = "~> 2.20"
+    }
+  }
+}
 
-# 1. Persistent storage for SQLite
 resource "kubernetes_persistent_volume_claim_v1" "sqlite" {
   metadata {
     name = "sqlite-pvc"
@@ -15,12 +22,9 @@ resource "kubernetes_persistent_volume_claim_v1" "sqlite" {
     }
   }
 
-  # Do not wait for the PVC to become Bound.
-  # Kubernetes uses WaitForFirstConsumer, so the Pod must exist first.
   wait_until_bound = false
 }
 
-# 2. Backend deployment
 resource "kubernetes_deployment_v1" "backend" {
   metadata {
     name = "backend-deployment"
@@ -31,7 +35,7 @@ resource "kubernetes_deployment_v1" "backend" {
   }
 
   spec {
-    replicas = 2
+    replicas = var.replicas
 
     selector {
       match_labels = {
@@ -55,10 +59,25 @@ resource "kubernetes_deployment_v1" "backend" {
 
         container {
           name  = "backend"
-          image = "ghiles96/eventmanager-backend:latest"
+          image = var.image
 
           port {
             container_port = 8000
+          }
+
+          resources {
+            limits = {
+              cpu    = "500m"
+              memory = "512Mi"
+            }
+            requests = {
+              cpu    = "100m"
+              memory = "128Mi"
+            }
+          }
+
+          security_context {
+            allow_privilege_escalation = false
           }
 
           liveness_probe {
@@ -99,7 +118,6 @@ resource "kubernetes_deployment_v1" "backend" {
   }
 }
 
-# 3. Internal backend service
 resource "kubernetes_service_v1" "backend" {
   metadata {
     name = "backend-service"
