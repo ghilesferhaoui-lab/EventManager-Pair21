@@ -1,4 +1,9 @@
+
 terraform {
+  backend "local" {
+    path = "C:/Users/hp/tfstate/terraform.tfstate"
+  }
+
   required_providers {
     kubernetes = {
       source  = "hashicorp/kubernetes"
