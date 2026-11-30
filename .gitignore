@@ -24,3 +24,8 @@ html/
 htmlcov/
 .coverage
 events.db
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
