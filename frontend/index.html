@@ -5,9 +5,10 @@
 <h1>Event Manager UI</h1>
 <button onclick="loadEvents()">Fetch Events</button>
 <ul id="eventList"></ul>
+<script src="config.js"></script>
 <script>
 async function loadEvents() {
-  const res = await fetch('http://localhost:8000/events/');
+  const res = await fetch((window.API_BASE_URL || 'http://localhost:8000') + '/events/');
   const events = await res.json();
   document.getElementById('eventList').innerHTML =
     events.map(e => `<li>${e.title} - ${e.location}</li>`).join('');
