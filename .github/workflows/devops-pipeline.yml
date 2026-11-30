@@ -83,9 +83,10 @@ jobs:
       - name: Terraform validate
         run: terraform validate
 
-      - name: tfsec
+            - name: tfsec
         uses: aquasecurity/tfsec-action@v1.0.3
         with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
           additional_args: --minimum-severity HIGH
 
   deploy:
