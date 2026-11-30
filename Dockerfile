@@ -1,8 +1,18 @@
 FROM python:3.10-slim
+
 WORKDIR /app
-COPY index.html .
-RUN chown -R 1000:1000 /app
+
+COPY requirements-docker.txt .
+
+RUN pip install --no-cache-dir -r requirements-docker.txt
+
+COPY ./app ./app
+
+RUN mkdir -p /app/data \
+    && chown -R 1000:1000 /app
+
 USER 1000:1000
-ENV VITE_API_BASE_URL=http://localhost:8000
-EXPOSE 8080
-CMD ["sh", "-c", "echo \"window.API_BASE_URL='${VITE_API_BASE_URL}'\" > config.js && exec python -m http.server 8080"]
+
+EXPOSE 8000
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
