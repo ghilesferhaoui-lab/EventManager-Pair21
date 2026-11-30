@@ -20,9 +20,9 @@ resource "kubernetes_deployment_v1" "frontend" {
           run_as_user     = 1000
         }
         container {
-          name  = "frontend"
-          image = var.image
-            image_pull_policy= "IfNotPresent"
+          name              = "frontend"
+          image             = var.image
+          image_pull_policy = "IfNotPresent"
           port { container_port = 8080 }
           env {
             name  = "VITE_API_BASE_URL"
@@ -44,7 +44,7 @@ resource "kubernetes_deployment_v1" "frontend" {
 resource "kubernetes_service_v1" "frontend" {
   metadata { name = "frontend-service" }
   spec {
-    type = "LoadBalancer"
+    type     = "LoadBalancer"
     selector = { app = "frontend" }
     port {
       port        = 80
