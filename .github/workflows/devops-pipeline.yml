@@ -73,7 +73,7 @@ jobs:
 
   deploy-backend:
     needs: [lint-and-sec, build-and-push-backend]
-    runs-on: [self-hosted, backend-server]
+    runs-on: self-hosted
     if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
@@ -86,7 +86,7 @@ jobs:
 
   deploy-frontend:
     needs: [lint-and-sec, build-and-push-frontend]
-    runs-on: [self-hosted, frontend-server]
+    runs-on: self-hosted
     if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
