@@ -25,3 +25,7 @@ module "frontend" {
   source       = "./modules/frontend"
   api_base_url = "http://${var.laptop_a_ip}:8000"
 }
+
+module "postgres" {
+  source = "./modules/postgres"
+}
