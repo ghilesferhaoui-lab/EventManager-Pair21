@@ -1,0 +1,42 @@
+server {
+    listen {{ nginx_listen_port }};
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # Static multi-page frontend
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    # The pages load config.js; behind the proxy the API base URL is empty,
+    # so the browser calls the same origin and no CORS is involved.
+    location = /config.js {
+        default_type application/javascript;
+        return 200 "window.API_BASE_URL='';";
+    }
+
+    # Reverse proxy to the FastAPI backend
+    location /events/ {
+        proxy_pass http://{{ backend_host }}:{{ backend_port }};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location /participants/ {
+        proxy_pass http://{{ backend_host }}:{{ backend_port }};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location /docs {
+        proxy_pass http://{{ backend_host }}:{{ backend_port }};
+        proxy_set_header Host $host;
+    }
+
+    location = /openapi.json {
+        proxy_pass http://{{ backend_host }}:{{ backend_port }};
+        proxy_set_header Host $host;
+    }
+}

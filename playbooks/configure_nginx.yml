@@ -1,0 +1,87 @@
+---
+- name: Deploy Nginx reverse proxy and static frontend
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    nginx_container: eventmanager-nginx
+    nginx_image: nginx:alpine
+    nginx_listen_port: 8081
+    backend_host: 127.0.0.1
+    backend_port: 8000
+    nginx_conf_dir: "{{ lookup('ansible.builtin.env', 'HOME') }}/lab8-nginx"
+    static_dir: "{{ playbook_dir }}/../frontend/public"
+  tasks:
+    - name: Make sure the static frontend exists
+      ansible.builtin.stat:
+        path: "{{ static_dir }}/index.html"
+      register: frontend_index
+
+    - name: Fail early if the frontend pages are missing
+      ansible.builtin.assert:
+        that: frontend_index.stat.exists
+        fail_msg: "frontend/public/index.html not found"
+
+    - name: Create the config directory
+      ansible.builtin.file:
+        path: "{{ nginx_conf_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Render nginx.conf from the template
+      ansible.builtin.template:
+        src: nginx.conf.j2
+        dest: "{{ nginx_conf_dir }}/default.conf"
+        mode: "0644"
+
+    - name: Validate the rendered configuration
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - --rm
+          - --network
+          - host
+          - -v
+          - "{{ nginx_conf_dir }}/default.conf:/etc/nginx/conf.d/default.conf:ro"
+          - -v
+          - "{{ static_dir }}:/usr/share/nginx/html:ro"
+          - "{{ nginx_image }}"
+          - nginx
+          - -t
+      changed_when: false
+
+    - name: Remove any previous Nginx container
+      ansible.builtin.command:
+        argv: [docker, rm, -f, "{{ nginx_container }}"]
+      register: removed
+      changed_when: removed.rc == 0
+      failed_when: false
+
+    - name: Start the Nginx container
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - -d
+          - --name
+          - "{{ nginx_container }}"
+          - --restart
+          - unless-stopped
+          - --network
+          - host
+          - -v
+          - "{{ nginx_conf_dir }}/default.conf:/etc/nginx/conf.d/default.conf:ro"
+          - -v
+          - "{{ static_dir }}:/usr/share/nginx/html:ro"
+          - "{{ nginx_image }}"
+      changed_when: true
+
+    - name: Check that the frontend answers
+      ansible.builtin.uri:
+        url: "http://localhost:{{ nginx_listen_port }}/index.html"
+        status_code: 200
+      register: health
+      retries: 10
+      delay: 2
+      until: health.status == 200
