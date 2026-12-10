@@ -1,0 +1,53 @@
+---
+- name: Seed initial events into PostgreSQL
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    kube_context: k3d-eventlab
+    db_user: postgres
+    db_name: eventsdb
+    seed_events:
+      - { title: "DevOps Summit 2026", location: "Constantine", date: "2026-12-15", capacity: 150 }
+      - { title: "Cloud Native Workshop", location: "Algiers", date: "2027-01-20", capacity: 80 }
+      - { title: "Cybersecurity Meetup", location: "Oran", date: "2027-02-10", capacity: 60 }
+  tasks:
+    - name: Wait until the PostgreSQL pod is ready
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - --context
+          - "{{ kube_context }}"
+          - wait
+          - --for=condition=ready
+          - pod
+          - -l
+          - app=postgres
+          - --timeout=120s
+      changed_when: false
+
+    - name: Insert each seed event if it does not exist yet
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - --context
+          - "{{ kube_context }}"
+          - exec
+          - deploy/postgres-deployment
+          - --
+          - psql
+          - -U
+          - "{{ db_user }}"
+          - -d
+          - "{{ db_name }}"
+          - -v
+          - ON_ERROR_STOP=1
+          - -c
+          - >-
+            INSERT INTO events (title, description, date, location, capacity)
+            SELECT '{{ item.title }}', 'Seeded by Ansible', '{{ item.date }}',
+            '{{ item.location }}', {{ item.capacity }}
+            WHERE NOT EXISTS (SELECT 1 FROM events WHERE title = '{{ item.title }}');
+      loop: "{{ seed_events }}"
+      register: seed
+      changed_when: "'INSERT 0 1' in seed.stdout"

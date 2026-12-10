@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Event Manager - Event Details</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="nav"></div>
+  <main>
+    <h1 id="event-title">Event Details</h1>
+    <div class="card" id="event-info">Loading...</div>
+    <h2>Participants</h2>
+    <div id="participant-list"></div>
+    <div class="card">
+      <h3>Register a participant</h3>
+      <label for="participant-select">Participant</label>
+      <select id="participant-select"></select>
+      <button id="register-btn" type="button">Register</button>
+      <p id="reg-msg" class="hidden"></p>
+    </div>
+  </main>
+  <script src="config.js"></script>
+  <script src="common.js"></script>
+  <script>
+    document.getElementById('nav').innerHTML = navBar();
+    const eventId = new URLSearchParams(window.location.search).get('id');
+
+    function say(text, good) {
+      const m = document.getElementById('reg-msg');
+      m.textContent = text;
+      m.className = good ? 'msg-ok' : 'msg-err';
+    }
+
+    async function loadEvent() {
+      try {
+        const e = await api('/events/' + encodeURIComponent(eventId));
+        document.getElementById('event-title').textContent = e.title;
+        document.getElementById('event-info').innerHTML =
+          `<div><strong>Location:</strong> ${esc(e.location)}</div>
+           <div><strong>Date:</strong> ${esc(e.date)}</div>
+           <div><strong>Capacity:</strong> ${esc(e.capacity)}</div>
+           <div>${esc(e.description || '')}</div>`;
+      } catch (err) {
+        document.getElementById('event-info').textContent = 'Could not load event: ' + err.message;
+      }
+    }
+
+    async function loadParticipants() {
+      try {
+        const list = await api('/events/' + encodeURIComponent(eventId) + '/participants');
+        document.getElementById('participant-list').innerHTML = list.length
+          ? list.map(p => `<div class="card">${esc(p.name)} &lt;${esc(p.email)}&gt;</div>`).join('')
+          : '<p>No participants yet.</p>';
+      } catch (err) {
+        document.getElementById('participant-list').textContent = 'Could not load participants: ' + err.message;
+      }
+    }
+
+    async function loadChoices() {
+      try {
+        const all = await api('/participants/');
+        document.getElementById('participant-select').innerHTML =
+          all.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+      } catch (err) {
+        document.getElementById('participant-select').innerHTML = '';
+      }
+    }
+
+    document.getElementById('register-btn').addEventListener('click', async () => {
+      const pid = document.getElementById('participant-select').value;
+      if (!pid) { say('Choose a participant first.', false); return; }
+      try {
+        await api('/events/' + encodeURIComponent(eventId) + '/register/' + encodeURIComponent(pid),
+                  { method: 'POST' });
+        say('Registered.', true);
+        loadParticipants();
+      } catch (err) {
+        say('Error: ' + err.message, false);
+      }
+    });
+
+    loadEvent();
+    loadParticipants();
+    loadChoices();
+  </script>
+</body>
+</html>

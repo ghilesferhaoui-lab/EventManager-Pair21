@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Event Manager - Catalog</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="nav"></div>
+  <main>
+    <h1 id="page-title">Event Catalog</h1>
+    <input id="search" type="text" placeholder="Search by title or location">
+    <div id="event-list"></div>
+    <p id="status" class="msg-err hidden"></p>
+  </main>
+  <script src="config.js"></script>
+  <script src="common.js"></script>
+  <script>
+    document.getElementById('nav').innerHTML = navBar();
+    let events = [];
+
+    function render() {
+      const q = document.getElementById('search').value.toLowerCase();
+      const shown = events.filter(e =>
+        e.title.toLowerCase().includes(q) || e.location.toLowerCase().includes(q));
+      document.getElementById('event-list').innerHTML = shown.length
+        ? shown.map(e => `<div class="card event-card">
+            <h3><a href="event-details.html?id=${encodeURIComponent(e.id)}">${esc(e.title)}</a></h3>
+            <div>${esc(e.location)} &middot; ${esc(e.date)} &middot; capacity ${esc(e.capacity)}</div>
+          </div>`).join('')
+        : '<p>No events found.</p>';
+    }
+
+    async function load() {
+      try {
+        events = await api('/events/');
+        render();
+      } catch (err) {
+        const s = document.getElementById('status');
+        s.textContent = 'Could not load events: ' + err.message;
+        s.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('search').addEventListener('input', render);
+    load();
+  </script>
+</body>
+</html>

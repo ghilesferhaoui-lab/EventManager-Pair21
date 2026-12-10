@@ -8,3 +8,4 @@ httpx
 pytest
 pytest-cov
 email-validator
+psycopg2-binary

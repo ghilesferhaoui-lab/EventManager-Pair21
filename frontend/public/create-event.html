@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Event Manager - Create Event</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="nav"></div>
+  <main>
+    <h1>Create Event</h1>
+    <div class="card">
+      <label for="title">Title</label>
+      <input id="title" type="text" minlength="3" maxlength="100">
+      <label for="description">Description (optional)</label>
+      <textarea id="description" rows="3"></textarea>
+      <label for="location">Location</label>
+      <input id="location" type="text" minlength="2" maxlength="100">
+      <label for="date">Date</label>
+      <input id="date" type="date" value="2030-12-01">
+      <label for="capacity">Capacity</label>
+      <input id="capacity" type="number" min="1" max="10000">
+      <button id="submit-btn" type="button">Submit</button>
+      <p id="success-msg" class="msg-ok hidden">Event created.</p>
+      <p id="error-msg" class="msg-err hidden"></p>
+    </div>
+  </main>
+  <script src="config.js"></script>
+  <script src="common.js"></script>
+  <script>
+    document.getElementById('nav').innerHTML = navBar();
+
+    document.getElementById('submit-btn').addEventListener('click', async () => {
+      const ok = document.getElementById('success-msg');
+      const bad = document.getElementById('error-msg');
+      ok.classList.add('hidden');
+      bad.classList.add('hidden');
+      const payload = {
+        title: document.getElementById('title').value,
+        location: document.getElementById('location').value,
+        date: document.getElementById('date').value,
+        capacity: parseInt(document.getElementById('capacity').value, 10),
+      };
+      const desc = document.getElementById('description').value;
+      if (desc) payload.description = desc;
+      try {
+        const created = await api('/events/', { method: 'POST', body: JSON.stringify(payload) });
+        ok.classList.remove('hidden');
+        window.location.href = 'event-details.html?id=' + encodeURIComponent(created.id);
+      } catch (err) {
+        bad.textContent = 'Error: ' + err.message;
+        bad.classList.remove('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
