@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Event Manager - Participants</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="nav"></div>
+  <main>
+    <h1>Participants</h1>
+    <div class="card">
+      <h3>Add a participant</h3>
+      <label for="name">Name</label>
+      <input id="name" type="text" minlength="2" maxlength="100">
+      <label for="email">Email</label>
+      <input id="email" type="email">
+      <button id="submit-btn" type="button">Add participant</button>
+      <p id="success-msg" class="msg-ok hidden">Participant added.</p>
+      <p id="error-msg" class="msg-err hidden"></p>
+    </div>
+    <h2>Roster</h2>
+    <div id="roster"></div>
+  </main>
+  <script src="config.js"></script>
+  <script src="common.js"></script>
+  <script>
+    document.getElementById('nav').innerHTML = navBar();
+
+    async function loadRoster() {
+      try {
+        const list = await api('/participants/');
+        document.getElementById('roster').innerHTML = list.length
+          ? list.map(p => `<div class="card">${esc(p.name)} &lt;${esc(p.email)}&gt;</div>`).join('')
+          : '<p>No participants yet.</p>';
+      } catch (err) {
+        document.getElementById('roster').textContent = 'Could not load roster: ' + err.message;
+      }
+    }
+
+    document.getElementById('submit-btn').addEventListener('click', async () => {
+      const ok = document.getElementById('success-msg');
+      const bad = document.getElementById('error-msg');
+      ok.classList.add('hidden');
+      bad.classList.add('hidden');
+      try {
+        await api('/participants/', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: document.getElementById('name').value,
+            email: document.getElementById('email').value,
+          }),
+        });
+        ok.classList.remove('hidden');
+        document.getElementById('name').value = '';
+        document.getElementById('email').value = '';
+        loadRoster();
+      } catch (err) {
+        bad.textContent = 'Error: ' + err.message;
+        bad.classList.remove('hidden');
+      }
+    });
+
+    loadRoster();
+  </script>
+</body>
+</html>
