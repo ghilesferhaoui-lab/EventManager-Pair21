@@ -58,11 +58,47 @@ resource "kubernetes_deployment_v1" "backend" {
         }
 
         container {
-          name  = "backend"
-          image = var.image
+          name              = "backend"
+          image             = var.image
+          image_pull_policy = "IfNotPresent"
 
           port {
             container_port = 8000
+          }
+
+          env {
+            name  = "POSTGRES_HOST"
+            value = var.db_host
+          }
+
+          env {
+            name = "POSTGRES_USER"
+            value_from {
+              secret_key_ref {
+                name = var.db_secret_name
+                key  = "POSTGRES_USER"
+              }
+            }
+          }
+
+          env {
+            name = "POSTGRES_PASSWORD"
+            value_from {
+              secret_key_ref {
+                name = var.db_secret_name
+                key  = "POSTGRES_PASSWORD"
+              }
+            }
+          }
+
+          env {
+            name = "POSTGRES_DB"
+            value_from {
+              secret_key_ref {
+                name = var.db_secret_name
+                key  = "POSTGRES_DB"
+              }
+            }
           }
 
           resources {
