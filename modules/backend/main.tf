@@ -67,6 +67,16 @@ resource "kubernetes_deployment_v1" "backend" {
           }
 
           env {
+            name  = "ENABLE_METRICS"
+            value = "true"
+          }
+
+          env {
+            name  = "ENABLE_FAULT_INJECTION"
+            value = "true"
+          }
+
+          env {
             name  = "POSTGRES_HOST"
             value = var.db_host
           }
