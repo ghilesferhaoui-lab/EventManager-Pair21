@@ -35,3 +35,20 @@ def root():
     return {
         "message": "Welcome to Event Manager API"
     }
+
+# --- Lab 9: observability ---------------------------------------------------
+import os  # noqa: E402
+
+from prometheus_fastapi_instrumentator import Instrumentator  # noqa: E402
+
+Instrumentator(
+    should_group_status_codes=False,
+    should_ignore_untemplated=True,
+    should_respect_env_var=True,
+).instrument(app).expose(app, endpoint="/metrics")
+
+if os.getenv("ENABLE_FAULT_INJECTION", "false").lower() == "true":
+
+    @app.get("/debug/error", include_in_schema=False)
+    def debug_error():
+        raise RuntimeError("Injected failure for the Lab 9 incident drill")
